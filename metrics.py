@@ -27,9 +27,7 @@ def readImages(renders_dir, gt_dir):
     image_names = []
     for fname in os.listdir(renders_dir):
         render = Image.open(renders_dir / fname)
-        # gt = Image.open(gt_dir / fname)
-        gt_fname = fname.split('.')[0] + '_gt.png'
-        gt = Image.open(gt_dir / gt_fname)
+        gt = Image.open(gt_dir / fname)
         renders.append(tf.to_tensor(render).unsqueeze(0)[:, :3, :, :].cuda())
         gts.append(tf.to_tensor(gt).unsqueeze(0)[:, :3, :, :].cuda())
         image_names.append(fname)

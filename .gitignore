@@ -8,3 +8,6 @@ tensorboard_3d
 screenshots
 assets/
 *.png
+zipdataset
+submodules
+data/zju_mocap_refine/
