@@ -87,6 +87,48 @@ bash eval_zju_mocap_refine.sh
 bash eval_monocap.sh
 ```
 
+## :dancer: Text/Speech-to-Animation Pipeline (MDM → GauHuman)
+
+Generate motion from a text prompt (or speech) with [MDM](https://github.com/GuyTevet/motion-diffusion-model) and render it on a trained GauHuman avatar (mirrors the MDM → HUGS pipeline in `~/project_avatar2_hugs`).
+
+```
+Text or speech → Whisper STT → Ollama (llama3.2) prompt normalization →
+MDM sampling (mdm env) → SMPL extraction (SMPLify) → coordinate conversion
+(Y-up → ZJU -Z-up) → GauHuman render (gauhuman env) → mp4
+```
+
+### One-shot pipeline
+```bash
+./text_to_gauhuman.sh "a person jumps"                       # default avatar my_377
+./text_to_gauhuman.sh "show me someone dancing"               # Ollama normalizes to "a person dancing"
+./text_to_gauhuman.sh speech.wav                              # audio file → Whisper STT
+./text_to_gauhuman.sh "a person dances" my_386 ./out --orbit  # orbiting camera
+```
+Speech flags (forwarded to `run_text2gauhuman.py`): `--speech-input` (local mic),
+`--browser-input` (record from a remote browser), `--whisper-model small`,
+`--refine-prompt` (extra Ollama rewrite pass), `--no-normalize` (raw prompt straight to MDM).
+Or call the orchestrator directly (supports multiple avatars per run):
+```bash
+python scripts/run_text2gauhuman.py \
+    --prompt "a person walks in a circle" \
+    --subject my_377 my_386 my_392 \
+    --out_root ./output_text2gauhuman
+```
+Outputs land in `<out_root>/<timestamp>_<prompt>/final/<subject>/result.mp4`,
+with per-stage logs, `run_record.json` and benchmark timing in the run directory.
+
+### Animate with an existing motion npz
+`anim.py` renders any SMPL motion npz (`global_orient`, `body_pose`, `transl`, `betas` —
+the format produced by MDM's `sample/extract_smpl_params.py`) on a trained avatar:
+```bash
+python anim.py \
+    -m output/zju_mocap_refine/my_377_100_pose_correction_lbs_offset_split_clone_merge_prune \
+    --motion_path /path/to/mdm_smpl.npz --iteration 1200 --center
+```
+Useful flags: `--rx/--ry/--rz` world rotation (default `-90/0/90` converts MDM's Y-up world
+to ZJU's -Z-up and faces the camera), `--tx/--ty/--tz` placement offsets, `--ground Z`
+floor snap, `--camera novel|train`, `--orbit`, `--white_background`, `--fps` (MDM is 20 fps).
+
 ## :love_you_gesture: Citation
 <!-- --- -->
 
