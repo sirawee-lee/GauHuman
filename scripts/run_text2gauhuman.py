@@ -36,6 +36,7 @@ import argparse
 import json
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -57,6 +58,7 @@ DEFAULT_MDM_REPO = Path.home() / "motion-diffusion-model"
 DEFAULT_GAUHUMAN_REPO = Path(__file__).resolve().parent.parent   # this repo root
 DEFAULT_MDM_PY = Path.home() / "anaconda3/envs/mdm/bin/python"
 DEFAULT_GAUHUMAN_PY = Path.home() / "anaconda3/envs/gauhuman/bin/python"
+DEFAULT_GSTREAMER_PY = Path.home() / "anaconda3/envs/gstreamer/bin/python"
 
 # Trained GauHuman avatars (ZJU-MoCap-refine subjects)
 SUBJECT_CONFIGS = {
@@ -143,6 +145,26 @@ def parse_stage_timing(log_file: Path, key: str) -> Optional[float]:
         return float(m[-1]) if m else None
     except (OSError, ValueError):
         return None
+
+
+def find_free_port(start: int, tries: int = 20) -> int:
+    """First port >= start that nothing is currently listening on."""
+    for port in range(start, start + tries):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            if s.connect_ex(('127.0.0.1', port)) != 0:
+                return port
+    raise RuntimeError(f"No free port found in range {start}-{start + tries - 1}")
+
+
+def wait_for_port(port: int, timeout: float = 5.0) -> bool:
+    """Poll until something is listening on 127.0.0.1:port, or timeout."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            if s.connect_ex(('127.0.0.1', port)) == 0:
+                return True
+        time.sleep(0.2)
+    return False
 
 
 def slugify(text: str, max_len: int = 30) -> str:
@@ -250,6 +272,16 @@ def main():
     parser.add_argument("--no-normalize", action="store_true",
                         help="Skip the Ollama prompt-normalization stage")
     parser.add_argument("--ollama-model", default="llama3.2")
+
+    # Live RTSP streaming of the finished clip (scripts/stream_rtsp.py, gst-rtsp-server)
+    parser.add_argument("--stream", action="store_true",
+                        help="Serve each rendered clip live over RTSP after it finishes "
+                             "(scripts/stream_rtsp.py, requires the 'gstreamer' conda env)")
+    parser.add_argument("--stream_gstreamer_py", type=Path, default=DEFAULT_GSTREAMER_PY)
+    parser.add_argument("--stream_port", type=int, default=8554,
+                        help="Base RTSP port; auto-increments per subject if already in use")
+    parser.add_argument("--stream_no_loop", action="store_true",
+                        help="Play the clip once and stop instead of looping it")
 
     parser.add_argument("--dry_run", action="store_true", help="Print commands without executing them")
     args = parser.parse_args()
@@ -491,6 +523,38 @@ def main():
         subject_results[subject] = {"status": "success",
                                     "final_mp4": str(final_mp4) if final_mp4 else None}
 
+        # Optional: serve the finished clip live over RTSP (scripts/stream_rtsp.py)
+        if args.stream and not args.dry_run and final_mp4 and final_mp4.exists():
+            port = find_free_port(args.stream_port)
+            mount = f"/{subject}"
+            rtsp_log = logs_dir / f"rtsp_{subject}.log"
+            stream_cmd = [
+                str(args.stream_gstreamer_py),
+                str(Path(__file__).resolve().parent / "stream_rtsp.py"),
+                str(final_mp4.resolve()),
+                "--mount", mount,
+                "--port", str(port),
+            ]
+            if not args.stream_no_loop:
+                stream_cmd.append("--loop")
+
+            print(f"\n[stream] Starting RTSP server for subject {subject} on port {port}...")
+            rtsp_log.parent.mkdir(parents=True, exist_ok=True)
+            with open(rtsp_log, 'w') as logf:
+                proc = subprocess.Popen(stream_cmd, stdout=logf, stderr=subprocess.STDOUT,
+                                        start_new_session=True)
+
+            if wait_for_port(port):
+                stream_url = f"rtsp://127.0.0.1:{port}{mount}"
+                print(f"✓ Live at: {stream_url}  (pid={proc.pid}, log={rtsp_log})")
+                subject_results[subject]["stream"] = {
+                    "url": stream_url, "pid": proc.pid, "port": port,
+                    "mount": mount, "log_file": str(rtsp_log),
+                }
+            else:
+                print(f"⚠ RTSP server for {subject} did not come up — see {rtsp_log}")
+                subject_results[subject]["stream"] = {"status": "failed", "log_file": str(rtsp_log)}
+
     end_time = datetime.now()
 
     # ====================
@@ -545,6 +609,9 @@ def main():
     for subject, res in subject_results.items():
         status_icon = "✓" if res["status"] == "success" else "❌"
         print(f"{status_icon} [{subject}] video: {res['final_mp4'] or 'N/A'}")
+        stream = res.get("stream")
+        if stream and stream.get("url"):
+            print(f"    live: {stream['url']}  (stop with: kill {stream['pid']})")
 
     print(f"\n{'─' * 80}")
     print("  Benchmark Timing")
