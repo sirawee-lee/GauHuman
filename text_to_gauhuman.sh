@@ -20,12 +20,19 @@
 #    --refine-prompt --whisper-model small --no-normalize
 #    --speech-input            (record from local mic instead of prompt)
 #    --browser-input           (record from a remote browser)
+#    --stream                  (go live over RTSP as soon as the mp4 is ready --
+#                                full pipeline in one command, no separate
+#                                stream_rtsp.py step needed; an ffplay window
+#                                pops up automatically once it's live. also
+#                                accepts --stream_port, --stream_no_loop,
+#                                --stream_no_player to skip the auto viewer)
 #
 #  Examples:
 #    ./text_to_gauhuman.sh "a person jumps"
 #    ./text_to_gauhuman.sh "show me someone dancing"        # Ollama normalizes it
 #    ./text_to_gauhuman.sh speech.wav my_386 ./out          # Whisper transcribes it
 #    ./text_to_gauhuman.sh "a person walks in a circle" my_386 ./out --orbit
+#    ./text_to_gauhuman.sh "a person jumps" my_377 ./out --stream   # render + go live
 # ============================================================================
 set -euo pipefail
 

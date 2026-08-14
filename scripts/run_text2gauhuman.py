@@ -244,6 +244,11 @@ def main():
     parser.add_argument("--ground", type=float, default=None,
                         help="Snap lowest vertex to this world z (up is -z)")
 
+    # Coordinate Converter (SMPLify-3D fit, forwarded to extract_smpl_params.py)
+    parser.add_argument("--num_iters", type=int, default=150,
+                        help="SMPLify-3D iterations for the Coordinate Converter stage "
+                             "(default: 150; lower e.g. 50 = faster but rougher SMPL fit)")
+
     # Rendering (forwarded to anim.py)
     parser.add_argument("--camera", choices=["novel", "train"], default="novel")
     parser.add_argument("--view_index", type=int, default=0)
@@ -282,6 +287,8 @@ def main():
                         help="Base RTSP port; auto-increments per subject if already in use")
     parser.add_argument("--stream_no_loop", action="store_true",
                         help="Play the clip once and stop instead of looping it")
+    parser.add_argument("--stream_no_player", action="store_true",
+                        help="Don't auto-launch an ffplay window once the RTSP stream is live")
 
     parser.add_argument("--dry_run", action="store_true", help="Print commands without executing them")
     args = parser.parse_args()
@@ -425,6 +432,7 @@ def main():
             str(args.mdm_repo / "sample" / "extract_smpl_params.py"),
             "--motion_data", str(results_npy),
             "--output", str(target_npz.resolve()),
+            "--num_iters", str(args.num_iters),
         ]
         if not run_command(extract_cmd, "Extract SMPL params (results.npy → mdm_smpl.npz)",
                            log_file=extract_log, cwd=args.mdm_repo, dry_run=args.dry_run):
@@ -551,6 +559,23 @@ def main():
                     "url": stream_url, "pid": proc.pid, "port": port,
                     "mount": mount, "log_file": str(rtsp_log),
                 }
+
+                # Pop up a viewer window on the finished stream
+                if not args.stream_no_player:
+                    ffplay = shutil.which("ffplay")
+                    if not ffplay:
+                        print("⚠ ffplay not found on PATH — skipping auto-launch of a viewer window "
+                              f"(watch manually: ffplay {stream_url})")
+                    else:
+                        player_log = logs_dir / f"ffplay_{subject}.log"
+                        player_cmd = [ffplay, "-loglevel", "warning",
+                                      "-window_title", f"GauHuman live: {subject}",
+                                      "-rtsp_transport", "tcp", stream_url]
+                        with open(player_log, 'w') as pf:
+                            player_proc = subprocess.Popen(player_cmd, stdout=pf, stderr=subprocess.STDOUT,
+                                                            start_new_session=True)
+                        print(f"✓ Opened viewer window (pid={player_proc.pid}, log={player_log})")
+                        subject_results[subject]["stream"]["player_pid"] = player_proc.pid
             else:
                 print(f"⚠ RTSP server for {subject} did not come up — see {rtsp_log}")
                 subject_results[subject]["stream"] = {"status": "failed", "log_file": str(rtsp_log)}
@@ -612,6 +637,11 @@ def main():
         stream = res.get("stream")
         if stream and stream.get("url"):
             print(f"    live: {stream['url']}  (stop with: kill {stream['pid']})")
+            if stream.get("player_pid"):
+                print(f"    viewer window pid={stream['player_pid']} (stop with: kill {stream['player_pid']})")
+
+    if not args.stream:
+        print("\n(tip: pass --stream to also serve the finished clip live over RTSP)")
 
     print(f"\n{'─' * 80}")
     print("  Benchmark Timing")

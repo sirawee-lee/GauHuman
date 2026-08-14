@@ -1,0 +1,75 @@
+{
+  "clip": "/home/sigma/GauHuman/output_benchmark_manual/manual/20260715_231355_a_person_squatting/final/my_377/result.mp4",
+  "started_at": "2026-07-23T18:34:31.102517",
+  "source": {
+    "width": 512,
+    "height": 512,
+    "codec": "h264",
+    "fps": 20.0,
+    "frame_count": 120,
+    "duration_seconds": 6.0
+  },
+  "gpu_baseline_mib": 842,
+  "startup_latency_seconds": 0.151,
+  "first_frame": {
+    "first_frame_latency_seconds": 1.193,
+    "success": true,
+    "stderr_tail": null
+  },
+  "throughput": {
+    "capture_wall_seconds": 5.94,
+    "delivered_frame_count": 120,
+    "success": true,
+    "stderr_tail": null,
+    "source_frame_count": 120,
+    "dropped_frames": 0,
+    "delivered_fps": 20.202,
+    "realtime_factor": 0.99
+  },
+  "gpu_memory": {
+    "baseline_mib": 842,
+    "peak_mib": 842,
+    "delta_mib": 0,
+    "n_samples": 41,
+    "available": true
+  },
+  "server_process": {
+    "pass_a_first_frame": {
+      "peak_rss_mib": 36.5,
+      "avg_cpu_percent": 1.6,
+      "max_cpu_percent": 6.6
+    },
+    "pass_b_full_capture": {
+      "peak_rss_mib": 36.7,
+      "avg_cpu_percent": 1.0,
+      "max_cpu_percent": 13.3
+    }
+  },
+  "quality": {
+    "source_frames": 120,
+    "streamed_frames": 120,
+    "compared_pairs": 120,
+    "dropped_frames": 0,
+    "psnr_mean": 48.424872398376465,
+    "ssim_mean": 0.9977210745215416,
+    "lpips_mean": 0.0035913412168156354,
+    "psnr_min": 46.9300651550293,
+    "ssim_min": 0.9972356557846069,
+    "lpips_max": 0.004670115653425455
+  },
+  "upstream_context": {
+    "note": "Properties of the render/motion stages, baked into the mp4 before streaming ever runs -- included for a complete report, not measured by this script.",
+    "render_throughput": "STAGE_TIMING line not found in output_benchmark_manual/manual/20260715_231355_a_person_squatting/logs/anim_my_377.log (either the log is missing, or -- as observed on at least one existing run -- it was lost because anim.py's print() goes to a block-buffered stdout when redirected to a file, and the ffmpeg subprocess spawned right after writes to the same fd directly, ahead of anim.py's own buffered flush; add flush=True to anim.py's STAGE_TIMING prints to fix)",
+    "peak_gpu_memory_during_render": "not logged by anim.py -- needs an nvidia-smi/torch.cuda.max_memory_allocated() sampler added around its render loop; not a streaming concern",
+    "motion_realism_smplify_fit_error": "not logged by MDM's sample/extract_smpl_params.py -- SMPLify3D's final residual would need to be printed there; unrelated to the streaming leg",
+    "smoothness_mean_jerk": "computable from the motion npz (global_orient/body_pose/transl) via third-derivative finite differences, but not currently computed anywhere in the pipeline",
+    "model_footprint": {
+      "gaussian_count": 12707,
+      "point_cloud_ply_bytes": 3152866,
+      "mlp_ckpt_bytes": 417471,
+      "chkpnt_bytes": 10420331,
+      "source": "/home/sigma/GauHuman/output/zju_mocap_refine/my_377_100_pose_correction_lbs_offset_split_clone_merge_prune"
+    }
+  },
+  "finished_at": "2026-07-23T18:37:05.354813"
+}

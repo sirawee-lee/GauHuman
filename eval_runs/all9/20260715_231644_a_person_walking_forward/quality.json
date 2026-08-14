@@ -1,0 +1,12 @@
+{
+  "source_frames": 120,
+  "streamed_frames": 120,
+  "compared_pairs": 120,
+  "dropped_frames": 0,
+  "psnr_mean": Infinity,
+  "ssim_mean": 0.996875275671482,
+  "lpips_mean": 0.0075779818646878995,
+  "psnr_min": 44.197505950927734,
+  "ssim_min": 0.991374671459198,
+  "lpips_max": 0.02556082047522068
+}

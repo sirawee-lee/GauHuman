@@ -1,0 +1,12 @@
+{
+  "source_frames": 120,
+  "streamed_frames": 120,
+  "compared_pairs": 120,
+  "dropped_frames": 0,
+  "psnr_mean": 47.802457364400226,
+  "ssim_mean": 0.9969432617227236,
+  "lpips_mean": 0.005908148574720448,
+  "psnr_min": 45.22503662109375,
+  "ssim_min": 0.9950963854789734,
+  "lpips_max": 0.01078049000352621
+}

@@ -1,0 +1,13 @@
+{
+  "n_clips": 9,
+  "startup_latency_s_avg": 0.11766666666666667,
+  "first_frame_latency_s_avg": 1.192,
+  "delivered_fps_avg": 20.218444444444444,
+  "dropped_frames_total": 0,
+  "realtime_factor_avg": 0.9892222222222222,
+  "gpu_delta_mib_avg": 5.111111111111111,
+  "psnr_mean_avg_finite_only": 47.28368664185206,
+  "psnr_inf_clip_count": 1,
+  "ssim_mean_avg": 0.9968446609598619,
+  "lpips_mean_avg": 0.00619943626751491
+}
